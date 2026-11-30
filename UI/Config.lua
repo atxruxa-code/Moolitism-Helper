@@ -18,6 +18,9 @@ local LABELS = {
   markers = "Marker bar in groups", fightClock = "Boss fight clock", sound = "Timer sounds",
   repair = "Auto repair", guildRepair = "Use guild funds to repair", sellJunk = "Sell junk at merchants", fastLoot = "Fast looting",
   errors = "Hide error spam in combat", mail = "Open-all button for mail", afk = "AFK screen", quests = "Auto accept and turn in quests (Shift skips)",
+  portraits = "3D portraits", sideBars = "Side action bars", xp = "Experience and reputation bars", micro = "Slim micro menu",
+  hideBags = "Hide the bag bar", right = "Right panel", top = "Top bar", splash = "Login splash", dockMeter = "Moo Meter in the right panel",
+  fonts = "Cleaner fonts everywhere", windows = "Skin every game window", tracker = "Quest tracker style", hideBlizzard = "Hide Blizzard raid frames",
 }
 
 ---------------------------------------------------------------------------

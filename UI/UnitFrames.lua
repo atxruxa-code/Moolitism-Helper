@@ -14,7 +14,7 @@ local UF = M:NewModule("unitframes", {
   label = "Unit frames",
   desc = "Your frame, target, target of target, focus, pet, party and bosses, with cast bars and auras.",
   conflicts = { "ElvUI", "ShadowedUnitFrames", "PitBull4", "SUF", "Grid2", "Cell", "UnhaltedUnitFrames" },
-  defaults = { party = true, boss = true, castbars = true, auras = true, healthText = true, classColor = true, comboPoints = true },
+  defaults = { party = true, boss = true, castbars = true, auras = true, healthText = true, classColor = true, comboPoints = true, portraits = true },
 })
 M.UF = UF
 UF.frames = {}
@@ -126,6 +126,12 @@ local function UpdateName(f)
   local name = Call(UnitName, u)
   if name == nil then f.nameText:SetText("") return end
   pcall(f.nameText.SetText, f.nameText, name)
+  if Plain(Call(UnitIsPlayer, u)) then
+    local _, class = Call(UnitClass, u)
+    if Plain(class) then f.nameText:SetTextColor(M:ClassColor(class)) end
+  else
+    f.nameText:SetTextColor(1, 1, 1)
+  end
   if f.levelText then
     local level = Plain(Call(UnitLevel, u))
     if level and level > 0 then
@@ -143,6 +149,18 @@ local function UpdateName(f)
       f.levelText:SetText((f.levelText:GetText() or "") .. "+")
     end
   end
+end
+
+-- a 3D portrait washed over the health bar
+local function UpdatePortrait(f, force)
+  local m = f.portrait
+  if not m then return end
+  local guid = Plain(Call(UnitGUID, f.unit))
+  if not force and guid and guid == m.guid then return end
+  m.guid = guid
+  if Plain(Call(UnitIsVisible, f.unit)) == false then m:ClearModel() return end
+  pcall(m.SetUnit, m, f.unit)
+  if m.SetPortraitZoom then m:SetPortraitZoom(1) end
 end
 
 local function UpdateThreat(f)
@@ -410,6 +428,7 @@ function UF:UpdateAll(f)
   UpdateThreat(f)
   UpdateIcons(f)
   UpdateAuras(f)
+  UpdatePortrait(f)
   if f.castbar then RefreshCast(f.castbar) end
   if f.comboPoints then UF:UpdateCombo() end
 end
@@ -448,6 +467,16 @@ function UF:Create(unit, key, label, opts, default)
     pw:SetHeight(ph)
     f.power = pw
     f.powerHides = opts.powerHides
+  end
+  if opts.portrait and M:Opt("unitframes").portraits then
+    local m = CreateFrame("PlayerModel", nil, hp)
+    m:SetAllPoints(hp)
+    m:SetAlpha(0.35)
+    f.portrait = m
+    local pev = CreateFrame("Frame", nil, f)
+    pcall(pev.RegisterUnitEvent, pev, "UNIT_MODEL_CHANGED", unit)
+    pcall(pev.RegisterUnitEvent, pev, "UNIT_PORTRAIT_UPDATE", unit)
+    pev:SetScript("OnEvent", M:Safe("portrait " .. unit, function() UpdatePortrait(f, true) end))
   end
   local overlay = CreateFrame("Frame", nil, f)
   overlay:SetAllPoints(hp)
@@ -584,8 +613,8 @@ end
 function UF:Enable()
   local opt = M:Opt("unitframes")
   self:HideBlizzard()
-  local player = self:Create("player", "player", "Player", { width = 230, height = 44, powerHeight = 9, level = true, leader = true },
-    { "CENTER", UIParent, "CENTER", -270, -170 })
+  local player = self:Create("player", "player", "Player", { width = 270, height = 54, powerHeight = 10, level = true, leader = true, portrait = true, fontSize = 13 },
+    { "CENTER", UIParent, "CENTER", -300, -150 })
   -- combat and resting marks on the player
   local overlay = player.health
   player.combatIcon = overlay:CreateTexture(nil, "OVERLAY")
@@ -598,19 +627,19 @@ function UF:Enable()
   player.restIcon:SetTexCoord(0, 0.5, 0, 0.42)
   player.restIcon:SetSize(18, 18)
   player.restIcon:SetPoint("CENTER", player, "TOPRIGHT", -4, 0)
-  self:AttachCastbar(player, 230, 18, "cb_player", "Player cast bar", { "TOP", player, "BOTTOM", 0, -22 })
+  self:AttachCastbar(player, 270, 20, "cb_player", "Player cast bar", { "TOP", player, "BOTTOM", 0, -22 })
 
-  local target = self:Create("target", "target", "Target", { width = 230, height = 44, powerHeight = 9, level = true, leader = true,
+  local target = self:Create("target", "target", "Target", { width = 270, height = 54, powerHeight = 10, level = true, leader = true, portrait = true, fontSize = 13,
     auras = { filter = TargetFilter, max = 16, size = 24, perRow = 8, grow = "UP" } },
-    { "CENTER", UIParent, "CENTER", 270, -170 })
-  self:AttachCastbar(target, 230, 18, "cb_target", "Target cast bar", { "TOP", target, "BOTTOM", 0, -22 })
+    { "CENTER", UIParent, "CENTER", 300, -150 })
+  self:AttachCastbar(target, 270, 20, "cb_target", "Target cast bar", { "TOP", target, "BOTTOM", 0, -22 })
 
   self:Create("targettarget", "targettarget", "Target of target", { width = 120, height = 24, powerHeight = 0, healthText = false, fontSize = 11 },
     { "TOPLEFT", target, "BOTTOMRIGHT", 6, 0 })
-  local focus = self:Create("focus", "focus", "Focus", { width = 170, height = 34, powerHeight = 6, level = true,
+  local focus = self:Create("focus", "focus", "Focus", { width = 190, height = 38, powerHeight = 6, level = true, portrait = true,
     auras = { filter = "HARMFUL|PLAYER", max = 8, size = 20, perRow = 8, grow = "UP" } },
     { "CENTER", UIParent, "CENTER", -520, 40 })
-  self:AttachCastbar(focus, 170, 14, "cb_focus", "Focus cast bar", { "TOP", focus, "BOTTOM", 0, -6 })
+  self:AttachCastbar(focus, 190, 14, "cb_focus", "Focus cast bar", { "TOP", focus, "BOTTOM", 0, -6 })
   self:Create("pet", "pet", "Pet", { width = 120, height = 24, powerHeight = 4, healthText = false, fontSize = 11, powerHides = true },
     { "TOPLEFT", player, "BOTTOMLEFT", 0, -46 })
 
@@ -621,7 +650,7 @@ function UF:Enable()
     RegisterStateDriver(holder, "visibility", "[group:raid] hide; show")
     M:Mover(holder, "uf_party", "Party", { "TOPLEFT", UIParent, "TOPLEFT", 24, -260 })
     for i = 1, 4 do
-      local f = self:Create("party" .. i, "party" .. i, "Party " .. i, { parent = holder, width = 180, height = 40, powerHeight = 6,
+      local f = self:Create("party" .. i, "party" .. i, "Party " .. i, { parent = holder, width = 180, height = 40, powerHeight = 6, portrait = true,
         leader = true, compact = true, auras = { filter = "HARMFUL", max = 4, size = 16, perRow = 4, grow = "UP" }, auraGap = -16 })
       f:SetPoint("TOPLEFT", 0, -(i - 1) * 58)
       if f.auraHolder then f.auraHolder:ClearAllPoints() f.auraHolder:SetPoint("LEFT", f, "RIGHT", 4, 0) end

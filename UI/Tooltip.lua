@@ -126,7 +126,7 @@ function TT:Enable()
   -- where tooltips appear: a movable anchor bottom right, or at the cursor
   local anchor = CreateFrame("Frame", "MooUITooltipAnchor", UIParent)
   anchor:SetSize(180, 40)
-  M:Mover(anchor, "tooltip", "Tooltip", { "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 220 })
+  M:Mover(anchor, "tooltip", "Tooltip", { "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -8, 228 })
   if GameTooltip_SetDefaultAnchor then
     hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tt, parent)
       if tt:IsForbidden() then return end

@@ -204,7 +204,7 @@ local function Create()
   frame.gold = M:Text(frame, 11, "BOTTOMRIGHT", -10, 10)
   frame:SetScript("OnShow", M:Safe("bags", function() BG:Layout() end))
   frame:SetScript("OnHide", function() if frame.search then frame.search:ClearFocus() end end)
-  M:Mover(frame, "bags", "Bags", { "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 210 })
+  M:Mover(frame, "bags", "Bags", { "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 230 })
 end
 
 function BG:Show() if frame and not frame:IsShown() then frame:Show() end end

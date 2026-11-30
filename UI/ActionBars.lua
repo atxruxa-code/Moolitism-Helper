@@ -48,6 +48,19 @@ end
 
 local styled = {}
 
+local ART_KEYS = { "NormalTexture", "SlotBackground", "SlotArt", "FlyoutBorderShadow", "Border", "IconMask", "BorderShadow", "RightDivider", "BottomDivider" }
+local function HideButtonArt(button)
+  for _, key in ipairs(ART_KEYS) do
+    local t = M.Child(button, key)
+    if t and t.SetAlpha then t:SetAlpha(0) end
+  end
+  local normal = button.GetNormalTexture and button:GetNormalTexture()
+  if normal then normal:SetAlpha(0) end
+  local nt = M.Child(_G, (button:GetName() or "") .. "NormalTexture")
+  if nt then nt:SetAlpha(0) end
+end
+AB.HideButtonArt = HideButtonArt
+
 local function StyleHotkey(button)
   local hk = M.Child(button, "HotKey") or M.Child(_G, (button:GetName() or "") .. "HotKey")
   if not hk then return end
@@ -74,15 +87,11 @@ function AB:Style(button)
     icon:SetPoint("TOPLEFT", 1, -1)
     icon:SetPoint("BOTTOMRIGHT", -1, 1)
   end
-  -- the round slot art and borders
-  for _, key in ipairs({ "NormalTexture", "SlotBackground", "SlotArt", "FlyoutBorderShadow", "Border", "IconMask" }) do
-    local t = M.Child(button, key)
-    if t and t.SetAlpha then t:SetAlpha(0) end
+  -- the round slot art and borders, now and whenever the game redraws them
+  HideButtonArt(button)
+  for _, method in ipairs({ "UpdateButtonArt", "SetNormalAtlas", "SetNormalTexture", "UpdateFlyout" }) do
+    if type(button[method]) == "function" then hooksecurefunc(button, method, function(self) HideButtonArt(self) end) end
   end
-  local normal = button.GetNormalTexture and button:GetNormalTexture()
-  if normal then normal:SetAlpha(0) end
-  local nt = M.Child(_G, name .. "NormalTexture")
-  if nt then nt:SetAlpha(0) end
   -- a flat frame behind the icon
   local bd = CreateFrame("Frame", nil, button)
   bd:SetAllPoints()

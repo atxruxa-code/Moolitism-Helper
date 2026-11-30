@@ -30,13 +30,21 @@ local function Style(button)
   if M.Child(button, "DebuffBorder") then button.DebuffBorder:SetAlpha(0) end
 end
 
+-- a pooled button with no aura in it keeps no frame (these were the empty boxes by the minimap)
+local function ShowFrame(b)
+  if not b.mooBD then return end
+  local icon = M.Child(b, "Icon") or M.Child(b, "icon")
+  local tex = icon and icon.GetTexture and icon:GetTexture()
+  b.mooBD:SetShown(tex ~= nil and tex ~= "" and tex ~= 0 and (not icon.IsShown or icon:IsShown()) and true or false)
+end
+
 local function StyleAll()
   for _, holder in ipairs({ BuffFrame, DebuffFrame }) do
     if holder then
-      for _, b in ipairs(M.Child(holder, "auraFrames") or {}) do Style(b) end
+      for _, b in ipairs(M.Child(holder, "auraFrames") or {}) do Style(b) ShowFrame(b) end
       local container = M.Child(holder, "AuraContainer")
       if container and container.GetChildren then
-        for _, b in ipairs({ container:GetChildren() }) do Style(b) end
+        for _, b in ipairs({ container:GetChildren() }) do Style(b) ShowFrame(b) end
       end
     end
   end

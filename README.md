@@ -56,6 +56,19 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
+## What's new in 4.1: Moo UI goes all the way
+
+The first Moo UI mostly restyled the game's own interface. 4.1 replaces it:
+
+- **Moo UI's own action bar layout:** three centered rows of 12, two vertical bars on the right edge, pet and stance bars. They're still the game's own buttons (paging, procs and keybinds all work), lifted out of Blizzard's bars. The gold bar art, bag bar and Blizzard XP bar are gone.
+- **Experience and reputation** as thin bars above your action bars (hover for numbers), and the micro menu as a slim strip in the top left that fades in when you point at it.
+- **Panels:** a dark chat panel in the bottom left with the tabs on top, a matching right panel the Moo Meter docks into, and a top bar with the Moo UI crest and your zone.
+- **Every window skinned:** character sheet, spellbook, talents, quest log, map, friends, guild, merchants, mail, bank, trainers, auction house, achievements, collections, the game menu, popups and loot rolls lose their ornate borders and portraits for the flat dark look.
+- **New fonts** across the whole game.
+- **Raid frames:** a compact class-colored grid with debuff highlights and range fading.
+- **Bigger unit frames** with 3D portraits washed over the health bars and class-colored names.
+- A **login splash**, and the empty boxes next to the minimap are gone.
+
 ## What's new in 4.0: Moo UI
 
 A whole new interface, built in. Type **/mooui** to run the installer; nothing changes until you finish it, and **/mooui off** puts the game's own interface back.

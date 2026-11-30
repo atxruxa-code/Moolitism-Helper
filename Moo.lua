@@ -579,6 +579,9 @@ function ns:CheckAchievements() self:StatChanged() end
 
 ns:On("PLAYER_LOGIN", function()
   ns:InitDB()
+  -- 5.0.1: Moo UI was removed; drop its saved settings, positions and gathered nodes
+  ns.db.ui = nil
+  if ns.char then ns.char.chatHistory = nil end
   InstallChatFilter()
   if ns.CreateVisuals then ns:CreateVisuals() end
   local ticker = CreateFrame("Frame")
@@ -612,7 +615,6 @@ local HELP = {
   "|cffffd100Herd & more|r  /moo herd  |  /moo ach [post]  |  /moo fm  |  /moo horoscope [name]  |  /moo echo <name|off>  |  /moo shame [post]",
   "|cffffd100Moo Meter|r  /moo meter  |  /moo meter <damage|healing|taken|avoidable|interrupts|deaths|moos>  |  /moo meter overall  |  /moo meter post [mode] [overall]",
   "|cffffd100Bingo & Market|r  /moo bingo [new]  |  /moo market  |  /moo invest <MILK|HAY|KODO> <amount|max>  |  /moo sell <stock> <amount|all>",
-  "|cffffd100Moo UI|r  /mooui (settings)  |  /mooui move  |  /mooui kb  |  /mpull 10  |  /mbreak 5  |  /mtimer 30 eggs",
   "|cffffd100Yo Moo-ma|r  /moo mom [name]  (to your group, or guild when solo; friends saying \"your mom\" in chat get one too)",
   "|cffffd100Not reacting to someone?|r  /moo heard  (what happened to the last lines people typed, and why)",
   "|cffffd100Moo-litism & GTFO|r  /moo shame [post]  |  /moo moolitism [check]  |  /moo gtfo [on|off|test|<percent>]  |  /moo longmoo [channel]",
@@ -899,8 +901,6 @@ SlashCmdList.MOOHELPER = function(msg)
   elseif cmd == "on" then
     ns:SetPanic(false)
     ns:Print("Automatic moos " .. OnOff(true) .. ". You were warned.")
-  elseif cmd == "ui" then
-    if ns.UI then ns.UI:Slash(rest) end
   elseif cmd == "errors" or cmd == "error" or cmd == "bugs" then
     local log = ns.db.errorLog or {}
     if rest:lower() == "clear" then ns.db.errorLog = {} ns:Print("Error log cleared.") return end

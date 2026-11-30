@@ -2,7 +2,7 @@
 ## Title: Moolitism Helper
 ## Notes: Taurens moo. Now you do too. Loudly. Everywhere. With a cow, a farm, a herd, a raid boss, a Moo Pass, a Moo Meter, Bingo, a stock market and 640+ moo-chievements.
 ## Author: avtikhomi
-## Version: 5.0.0
+## Version: 5.0.1
 ## SavedVariables: MooHelperDB, MooHelperAchDB
 ## SavedVariablesPerCharacter: MooHelperCharDB, MooHelperAchCharDB
 ## IconTexture: Interface\Icons\Ability_Mount_Kodo_01
@@ -36,25 +36,3 @@ MooAch.lua
 Ach\AchTracking.lua
 Visuals.lua
 Barn.lua
-UI\Core.lua
-UI\UnitFrames.lua
-UI\HUD.lua
-UI\RaidFrames.lua
-UI\Nameplates.lua
-UI\ActionBars.lua
-UI\Layout.lua
-UI\Buffs.lua
-UI\Bags.lua
-UI\Minimap.lua
-UI\Chat.lua
-UI\Tooltip.lua
-UI\DataBar.lua
-UI\Panels.lua
-UI\RaidTools.lua
-UI\QoL.lua
-UI\Alerts.lua
-UI\Gather.lua
-UI\Loot.lua
-UI\Skins.lua
-UI\Profiles.lua
-UI\Config.lua

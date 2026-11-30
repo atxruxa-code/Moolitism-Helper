@@ -56,64 +56,9 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
-## What's new in 5.0: Moo UI, the big one
+## What's new in 5.0.1
 
-- **Moo HUD:** tall health and power bars either side of your character with your target above, there the moment a fight starts and gone when you're safe.
-- **Moo Gather:** remembers every herb, ore vein, fishing spot, chest and skinning you do, and pins them on your world map and minimap. `/mgather` shows how many it knows.
-- **Moo Loot:** a compact loot window at your cursor (shift-click to link) and Moo-styled Need / Greed / Pass roll frames with timers. (Rolls are left to NeedRoll if you use it.)
-- **Nameplates:** your debuffs with timers on enemy plates, plus ! for quest mobs, R for rares and + for elites.
-- **Chat:** your last 60 lines come back after a reload, `:moo:` `:milk:` `:hay:` `:gg:` `:rip:` `:fire:` `:heart:` `:gold:` `:skull:` `:star:` turn into pictures, and whispers make a sound.
-- **Edit mode:** a grid, snapping, a toolbar, and arrow keys to nudge the selected frame (Shift for 10).
-- **Profiles:** export your whole setup as text and import it on another character (`/mooui export`, `/mooui import`). Imports are read as plain values, never run.
-- Fixed: pixel sizes, world map coordinates and bag quality colors each lost half their values to a Lua quirk.
-
-## What's new in 4.2
-
-- **Size controls in /mooui:** a Moo UI size slider that resizes every Moo UI frame live, plus text size and action button size.
-- **Eight themes:** Moo, class color, dark, ocean, fel green, blood red, frost and royal purple.
-- **Alerts:** a big banner when a rare or treasure shows up on your minimap, combat enter and leave flashes, and a warning when your gear drops below 20%.
-- **World map coordinates** for you and your cursor.
-- Optional: screenshots on level-ups and achievements, and hiding talking heads.
-
-## What's new in 4.1.1
-
-Fixes from the first in-game look at 4.1:
-- The bag bar, micro menu, and pet and stance bars stay where the game puts them (the pet bar was coming up empty).
-- Bigger buttons (44) and bigger Moo UI text, sized for large screens.
-- The game keeps its own fonts unless you turn on "Cleaner fonts everywhere" in /mooui.
-- The right panel (and the Moo Meter docked in it) is opt-in: it sat on top of the quest tracker.
-- The side action bars stay in their usual place unless you turn on "Side action bars".
-
-## What's new in 4.1: Moo UI goes all the way
-
-The first Moo UI mostly restyled the game's own interface. 4.1 replaces it:
-
-- **Moo UI's own action bar layout:** three centered rows of 12, two vertical bars on the right edge, pet and stance bars. They're still the game's own buttons (paging, procs and keybinds all work), lifted out of Blizzard's bars. The gold bar art, bag bar and Blizzard XP bar are gone.
-- **Experience and reputation** as thin bars above your action bars (hover for numbers), and the micro menu as a slim strip in the top left that fades in when you point at it.
-- **Panels:** a dark chat panel in the bottom left with the tabs on top, a matching right panel the Moo Meter docks into, and a top bar with the Moo UI crest and your zone.
-- **Every window skinned:** character sheet, spellbook, talents, quest log, map, friends, guild, merchants, mail, bank, trainers, auction house, achievements, collections, the game menu, popups and loot rolls lose their ornate borders and portraits for the flat dark look.
-- **New fonts** across the whole game.
-- **Raid frames:** a compact class-colored grid with debuff highlights and range fading.
-- **Bigger unit frames** with 3D portraits washed over the health bars and class-colored names.
-- A **login splash**, and the empty boxes next to the minimap are gone.
-
-## What's new in 4.0: Moo UI
-
-A whole new interface, built in. Type **/mooui** to run the installer; nothing changes until you finish it, and **/mooui off** puts the game's own interface back.
-
-- **Unit frames:** flat, class-colored frames for you, your target, its target, your focus, your pet, your party and bosses. Cast bars with interrupt colors, your debuffs on the target, combo points, raid marks, leader and combat icons. Left-click targets, right-click opens the menu, and they work in combat.
-- **Nameplates:** slim class- and reaction-colored plates with cast bars, health percent, a target highlight, and tank threat colors.
-- **Action bars:** the game's own bars restyled: square icons, thin borders, short keybind labels, no end-cap art, and cooldown numbers on every cooldown. **/mooui kb** turns on quick keybinding: point at a button and press a key.
-- **Buffs:** square, bordered buff and debuff icons.
-- **One bag:** all your bags in one window with search, sort, item levels, quality borders and a junk button.
-- **Minimap:** square, mouse-wheel zoom, zone, clock and coordinates, and a drawer for addon buttons.
-- **Chat:** flat tabs and input box, clickable web links to copy, and a copy button on every chat window.
-- **Tooltips:** dark and class-colored, with the unit's target, guild rank, item and spell IDs, and a movable anchor.
-- **Info bar:** fps and latency, durability, bag space, gold, XP, friends, guild, your moos and the time.
-- **Raid tools:** **/mpull 10** and **/mbreak 5** timers shared with your group, **/mtimer** bars, a boss fight clock with kill times, and a marker bar.
-- **Quality of life:** auto repair (guild funds first), sell junk, fast loot, no error spam in combat, item levels on your character sheet, an Open all button for mail, an AFK screen, and optional quest auto-accept and turn-in.
-
-Every part can be switched off in **/mooui**. A part steps aside when a dedicated addon is doing the same job (Baganator, Plater, Bartender4, ElvUI and so on). **/mooui move** moves any frame (right-click a box to put it back). Built to respect combat lockdown and secret values; if anything misbehaves, `/moo errors` shows what happened and that part switches itself off.
+Moo UI (the interface overhaul from 4.0 to 5.0) has been removed. Everything is back to how it was in 3.7.1, and Moo UI's saved settings are cleared the first time you log in.
 
 ## What's new in 3.7.1
 

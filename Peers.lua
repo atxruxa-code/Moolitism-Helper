@@ -42,7 +42,7 @@ local function SendAddon(msg, channel, target)
 end
 
 local function Version()
-  return (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Moolitism-Helper", "Version")) or "5.0.0"
+  return (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Moolitism-Helper", "Version")) or "5.0.1"
 end
 
 local function CowFields()
@@ -451,12 +451,6 @@ local function OnAddonMessage(prefix, text, channel, sender)
     if ns.RPG and ns.RPG.OnPeer and type(zone) == "string" and zone:match("^%l+$") and #zone <= 16
       and x and y and total and x == math.floor(x) and y == math.floor(y) then
       ns.RPG:OnPeer(short, zone, x, y, ns.SafeNumber(total, 0, 1000, 0))
-    end
-  elseif kind == "TIMER" and (channel == "PARTY" or channel == "RAID" or channel == "INSTANCE_CHAT") then
-    -- Moo UI raid tools: a pull or break timer someone started for the group
-    local what, seconds = parts[2], tonumber(parts[3])
-    if ns.UI and ns.UI.OnPeerTimer and (what == "pull" or what == "break") and seconds and seconds == math.floor(seconds) then
-      ns.UI:OnPeerTimer(short, what, math.max(0, math.min(seconds, 3600)))
     end
   elseif kind == "MERCY" and tonumber(parts[2]) then
     NotePeer(short, full, nil, channel)

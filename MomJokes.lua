@@ -40,5 +40,9 @@ for i, intent in ipairs(ns.INTENTS) do
   if intent.id == "ask" then insertAt = i break end
 end
 table.insert(ns.INTENTS, insertAt, { id = "mom",
-  match = function(n) return HasAny(n, { "your mom", "ur mom", "yo mama", "yo momma", "your mama", "mom joke", "yo moo ma", "your moo ma" }) end,
+  -- every joke says "yo moo-ma is so": never answer one, or two copies could trade jokes forever
+  match = function(n)
+    if n:find("yo moo ma is so", 1, true) then return false end
+    return HasAny(n, { "your mom", "ur mom", "yo mama", "yo momma", "your mama", "mom joke", "yo moo ma", "your moo ma" })
+  end,
   run = function(name) return ns:MomJoke(name) end })

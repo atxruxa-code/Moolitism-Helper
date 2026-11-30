@@ -28,7 +28,8 @@ local XP_FOR = {
   moonsoons = 25, stampedeHours = 25, peersMet = 50, promotions = 20, cipherEncoded = 5, trades = 5,
   rpgLevelUps = 15, rpgQuests = 100, rpgBossKills = 250,
 }
-local DAILY_CAP = { moo = 300, trades = 100 }
+-- MooScape boss kills: 3 a day count (the boss respawns every 5 minutes)
+local DAILY_CAP = { moo = 300, trades = 100, rpgBossKills = 750 }
 local GAME_XP = 25
 local ACH_XP = 20
 
@@ -152,7 +153,7 @@ table.insert(ns.bumpListeners, function(key, n)
   if key == "passComplete" then return end
   if key:sub(1, 7) == "played:" then ns:PassXP(GAME_XP) return end
   local xp = XP_FOR[key]
-  if xp then ns:PassXP(xp * (n or 1), key == "trades" and "trades" or nil) end
+  if xp then ns:PassXP(xp * (n or 1), DAILY_CAP[key] and key or nil) end
 end)
 table.insert(ns.achListeners, function() ns:PassXP(ACH_XP) end)
 

@@ -56,6 +56,18 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
+## What's new in 3.7.1
+
+MooScape fixes from steckums' review (issue #18):
+
+- **Respawns stick.** Dead monsters and used-up trees, rocks and bushes stay that way when you leave the zone and come back, or `/reload`. The Bone Matriarch really takes 5 minutes now.
+- **Boss Pass XP is capped** at 3 Bone Matriarch kills a day.
+- **Friends stay on your map** while they stand still to chop, mine, fish or fight.
+- **The bank and the side panel page.** Every banked item can be withdrawn ("More items (page 1 of 2)"), and every tab with more than 15 rows gets a page row; the mouse wheel turns pages too.
+- **No more spare Matriarch's Horns.** The horn drops only while the quest wants it and you don't have one; once the quest is done, quest items can be dropped.
+- **Yo Moo-ma jokes never answer other jokes**, so two copies can't trade them back and forth.
+- The Farm's daily quest achievements say "daily Moo Quest" again, `/moo mom` help says it goes to guild when you're solo, and the map only repaints tiles that changed.
+
 ## What's new in 3.7
 
 - **The Lua error after a few fights is fixed** (issue #19, fixed by steckums): on clients where Moo-litism

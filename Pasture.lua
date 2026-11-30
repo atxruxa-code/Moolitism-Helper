@@ -361,6 +361,43 @@ end
 -- Loading a zone
 ---------------------------------------------------------------------------
 
+-- Dead monsters and used-up spots are remembered per zone, in real time, so leaving and coming
+-- back (or /reload) doesn't bring them back early. s.respawns[zone] = { mobs = { [i] = { k, at } },
+-- spots = { ["x,y"] = { c, at } } }, where at is a time() stamp.
+local function Respawns(zone)
+  local all = S().respawns
+  all[zone] = all[zone] or { mobs = {}, spots = {} }
+  return all[zone]
+end
+function R:RememberMob(i, m)
+  Respawns(self.zone).mobs[i] = { k = m.kind, at = time() + math.max(0, m.respawnAt - self.clock) }
+end
+function R:RememberSpot(d)
+  Respawns(self.zone).spots[d.x .. "," .. d.y] = { c = d.c, at = time() + math.max(0, d.at - self.clock) }
+end
+local function ApplyRespawns(self, key)
+  local r = S().respawns[key]
+  if not r then return end
+  local now, clock = time(), self.clock or 0
+  for i, e in pairs(r.mobs) do
+    local m = self.mobs[i]
+    if m and m.kind == e.k and e.at > now then m.dead, m.respawnAt = true, clock + (e.at - now)
+    else r.mobs[i] = nil end
+  end
+  for pos, e in pairs(r.spots) do
+    local x, y = pos:match("^(%d+),(%d+)$")
+    x, y = tonumber(x), tonumber(y)
+    local c = x and y and self.grid[y] and self.grid[y][x]
+    local t = c and TILES[c]
+    if c == e.c and t and t.gather and e.at > now then
+      self.depleted[#self.depleted + 1] = { x = x, y = y, c = c, at = clock + (e.at - now) }
+      self.grid[y][x] = GATHER[t.gather].into
+    else
+      r.spots[pos] = nil
+    end
+  end
+end
+
 function R:LoadZone(key)
   local z = ZONES[key]
   self.zone, self.zdef = key, z
@@ -379,6 +416,7 @@ function R:LoadZone(key)
     end
   end
   for _, n in ipairs(z.npcs) do self.npcAt[n[2] * 100 + n[1]] = n[3] end
+  ApplyRespawns(self, key)
   self.path, self.action, self.splats = nil, nil, {}
   local seen = S().zonesSeen
   if not seen[key] then
@@ -408,6 +446,20 @@ function R:Init()
   for id, q in pairs(s.quests) do
     if not QUEST_BY_ID[id] or type(q) ~= "table" then s.quests[id] = nil end
   end
+  if type(s.respawns) ~= "table" then s.respawns = {} end
+  for zone, r in pairs(s.respawns) do
+    if not ZONES[zone] or type(r) ~= "table" or type(r.mobs) ~= "table" or type(r.spots) ~= "table" then
+      s.respawns[zone] = nil
+    else
+      for i, e in pairs(r.mobs) do
+        if type(i) ~= "number" or type(e) ~= "table" or type(e.k) ~= "string" or type(e.at) ~= "number" then r.mobs[i] = nil end
+      end
+      for pos, e in pairs(r.spots) do
+        if type(pos) ~= "string" or type(e) ~= "table" or type(e.c) ~= "string" or type(e.at) ~= "number" then r.spots[pos] = nil end
+      end
+    end
+  end
+  self.clock = self.clock or 0
   if not ZONES[s.zone] then s.zone = "pasture" end
   self:LoadZone(s.zone)
   if not (tonumber(s.x) and tonumber(s.y) and self:Walkable(s.x, s.y)) then
@@ -861,10 +913,30 @@ function R:ItemOptions(item)
   return opts
 end
 
+-- is a quest item still wanted by a quest you haven't finished?
+function R:QuestWants(item)
+  local s = S()
+  for _, q in ipairs(QUESTS) do
+    local st = s.quests[q.id]
+    if q.need.items and q.need.items[item] and not (st and st.state == "done") then return true end
+  end
+  return false
+end
+-- should a monster drop it: the quest is active and you have none yet (pack or bank)
+function R:QuestItemNeeded(item)
+  local s = S()
+  if (s.inv[item] or 0) + (s.bank[item] or 0) > 0 then return false end
+  for _, q in ipairs(QUESTS) do
+    local st = s.quests[q.id]
+    if q.need.items and q.need.items[item] and st and st.state == "active" then return true end
+  end
+  return false
+end
+
 function R:DropItem(item)
   local it = ITEMS[item]
   if not it or self:Count(item) < 1 then return false end
-  if it.quest then self:Say("You can't drop that. Someone's waiting for it.") return false end
+  if it.quest and self:QuestWants(item) then self:Say("You can't drop that. Someone's waiting for it.") return false end
   self:TakeItem(item, 1)
   self:Say(("You drop the %s."):format(it.name))
   self.dirty = true
@@ -930,7 +1002,9 @@ local function DoGather(self, a)
     self:Splat(a.x, a.y, "+1 " .. ITEMS[item].name, { 1, 0.9, 0.5 })
     self:Say(("You get some %s."):format(ITEMS[item].name:lower()))
     if g.deplete and random() < g.deplete then
-      self.depleted[#self.depleted + 1] = { x = a.x, y = a.y, c = self.grid[a.y][a.x], at = self.clock + g.respawn }
+      local d = { x = a.x, y = a.y, c = self.grid[a.y][a.x], at = self.clock + g.respawn }
+      self.depleted[#self.depleted + 1] = d
+      self:RememberSpot(d)
       self.grid[a.y][a.x] = g.into
       self:Say(("The %s is used up for now."):format(t.name:lower()))
       self.action = nil
@@ -1034,8 +1108,11 @@ local function DoFight(self, mob)
   end
   if mob.hp <= 0 then
     mob.dead, mob.respawnAt = true, self.clock + (mob.def.respawn or MOB_RESPAWN)
+    for i, m in ipairs(self.mobs) do if m == mob then self:RememberMob(i, mob) break end end
     self:AddXP("combat", mob.def.xp)
     local drop = mob.def.drop
+    -- a quest item drops only while it's still needed (and you don't already have one)
+    if drop and ITEMS[drop].quest and not self:QuestItemNeeded(drop) then drop = mob.def.otherDrop or "bone" end
     if mob.def.dropChance and random() > mob.def.dropChance then drop = mob.def.otherDrop end
     local got = self:AddItem(drop)
     ns:Bump("rpgKills")
@@ -1079,18 +1156,25 @@ function R:Update(dt)
   if not self.ready then return end
   local s = S()
   self.clock = self.clock + dt
+  -- your position goes to your party every update; Broadcast's own 2 s / 10 s throttle
+  -- keeps it cheap, and a cow standing still to chop or fight stays on their maps
+  self:Broadcast()
   for i = #self.depleted, 1, -1 do
     local d = self.depleted[i]
     if self.clock >= d.at then
       self.grid[d.y][d.x] = d.c
       table.remove(self.depleted, i)
+      local r = S().respawns[self.zone]
+      if r then r.spots[d.x .. "," .. d.y] = nil end
       self.dirty = true
     end
   end
-  for _, m in ipairs(self.mobs) do
+  for i, m in ipairs(self.mobs) do
     if m.dead then
       if self.clock >= m.respawnAt and not (s.x == m.homeX and s.y == m.homeY) and not self:MobAt(m.homeX, m.homeY) then
         m.dead, m.hp, m.x, m.y = false, m.def.hp, m.homeX, m.homeY
+        local r = S().respawns[self.zone]
+        if r then r.mobs[i] = nil end
         self.dirty = true
       end
     elseif not (self.action and self.action.mob == m) and self.clock >= m.moveAt then
@@ -1138,7 +1222,6 @@ function R:Update(dt)
         if not self.path then self:Say("Something is in the way.") self.action = nil end
       end
     end
-    self:Broadcast()
     return
   end
   self.moveT = 0
@@ -1265,6 +1348,12 @@ end
 
 local TABS = { { "skills", "Skills" }, { "pack", "Pack" }, { "gear", "Gear" }, { "quests", "Quests" }, { "world", "World" } }
 R.tab = "skills"
+R.pages = {}
+-- turn the side panel's page (FillPanel wraps and clamps it)
+function R:TurnPage(delta)
+  self.pages[self.tab] = (self.pages[self.tab] or 1) + delta
+  self:Refresh()
+end
 
 -- the right-hand panel's rows are a pool of buttons reused by every tab
 local function Row(i)
@@ -1383,9 +1472,28 @@ local function FillPanel(self)
     end
     if friends == 0 then rows[#rows + 1] = { left = "Party members with the addon appear here." } end
   end
+  local MAX_ROWS = 15
+  if #rows > MAX_ROWS then
+    local per = MAX_ROWS - 1
+    local pages = math.ceil(#rows / per)
+    local page = self.pages[tab] or 1
+    if page > pages then page = 1 elseif page < 1 then page = pages end -- turning wraps around
+    self.pages[tab] = page
+    local shown = {}
+    for i = (page - 1) * per + 1, math.min(#rows, page * per) do shown[#shown + 1] = rows[i] end
+    shown[#shown + 1] = { left = ("Page %d of %d"):format(page, pages), right = "next >", color = { 1, 0.85, 0.3 },
+      tip = "Click for the next page, right-click for the last one. The mouse wheel turns pages too.",
+      click = function() R:TurnPage(1) end, options = function()
+        return { { label = "Next page", run = function() R:TurnPage(1) end },
+          { label = "Previous page", run = function() R:TurnPage(-1) end }, { label = "Cancel", run = function() end } }
+      end }
+    rows = shown
+  else
+    self.pages[tab] = 1
+  end
   for i = 1, math.max(#rows, #frame.rows) do
     local data = rows[i]
-    if data and i <= 15 then
+    if data and i <= MAX_ROWS then
       local r = Row(i)
       r.left:SetText(data.left)
       r.right:SetText(data.right or "")
@@ -1431,13 +1539,20 @@ local function FillPopup(self)
     end
   elseif p.kind == "bank" then
     pop.title:SetText("Bank chest")
-    lines[#lines + 1] = "Click an item to take it back out."
+    local kinds = {}
+    for _, k in ipairs(ITEM_ORDER) do if S().bank[k] then kinds[#kinds + 1] = k end end
+    local per = 8
+    local pages = math.max(1, math.ceil(#kinds / per))
+    p.page = Clamp(p.page or 1, 1, pages)
+    lines[#lines + 1] = #kinds == 0 and "Your bank is empty." or
+      ("Click an item to take it back out. %d kind%s of item banked."):format(#kinds, #kinds == 1 and "" or "s")
     buttons[#buttons + 1] = { "Deposit everything in your pack", function() R:Deposit() end }
-    for _, k in ipairs(ITEM_ORDER) do
-      local n = S().bank[k]
-      if n and #buttons < 9 then
-        buttons[#buttons + 1] = { ("%s x%d"):format(ITEMS[k].name, n), function() R:Withdraw(k) end }
-      end
+    for i = (p.page - 1) * per + 1, math.min(#kinds, p.page * per) do
+      local k = kinds[i]
+      buttons[#buttons + 1] = { ("%s x%d"):format(ITEMS[k].name, S().bank[k]), function() R:Withdraw(k) end }
+    end
+    if pages > 1 then
+      buttons[#buttons + 1] = { ("More items (page %d of %d)"):format(p.page, pages), function() p.page = p.page % pages + 1 end }
     end
   elseif p.kind == "station" then
     pop.title:SetText(STATION_NAMES[p.station])
@@ -1522,6 +1637,18 @@ end
 -- tile colors, with noise; water and fire are animated in Animate
 local function PaintTile(self, b, x, y)
   local c = self.grid[y][x]
+  local npc = self:NPCAt(x, y)
+  local key = c
+  if npc then
+    local mark = ""
+    for _, e in ipairs(self:NPCQuests(npc)) do
+      if e.kind == "turnin" then mark = "?" break elseif e.kind == "offer" then mark = "!" end
+    end
+    key = c .. mark
+  end
+  -- a tile only changes when its ground or quest mark does
+  if b.painted == key then return end
+  b.painted = key
   local t = TILES[c]
   local col = c == "n" and TILES["."].color or t.color
   local n = (Noise(x, y) - 0.5) * 0.12
@@ -1705,6 +1832,7 @@ function R:Refresh()
   local s = S()
   if frame.paintedZone ~= self.zone or self.repaint then
     frame.paintedZone, self.repaint = self.zone, false
+    for y = 1, H do for x = 1, W do frame.tiles[y][x].painted = nil end end
     self.me = nil
     for _, m in ipairs(self.mobs) do m.dx = nil end
   end
@@ -2030,6 +2158,8 @@ local function CreateWindow()
   panel:SetPoint("TOPLEFT", MAP_X + mapW + 12, MAP_Y)
   Box(panel, { 0.12, 0.08, 0.04, 0.96 }, { 0.75, 0.58, 0.3 })
   frame.panel = panel
+  panel:EnableMouseWheel(true)
+  panel:SetScript("OnMouseWheel", function(_, delta) R:TurnPage(delta > 0 and -1 or 1) end)
   frame.hp = Bar(panel, PANEL_W - 16, 18, 0.75, 0.18, 0.12)
   frame.hp:SetPoint("TOPLEFT", 8, -8)
   frame.tabs = {}

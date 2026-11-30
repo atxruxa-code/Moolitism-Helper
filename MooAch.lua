@@ -207,10 +207,10 @@ for _, g in ipairs(MH.GENERATORS or {}) do
     function() return (MH.db.farm and MH.db.farm.owned[g.key] or 0) > 0 end)
 end
 Tiers("farm", Stat("questsDone"), {
-  { "f_q1", "Daily Chores", "Complete a daily MooScape.", 1, 5, "INV_Scroll_03" },
-  { "f_q10", "Reliable Farmhand", "Complete 10 daily MooScapes.", 10, 10, "INV_Scroll_03" },
-  { "f_q50", "Employee of the Month", "Complete 50 daily MooScapes.", 50, 20, "INV_Scroll_03" },
-  { "f_q100", "Lifetime Farmhand", "Complete 100 daily MooScapes.", 100, 30, "INV_Scroll_03" },
+  { "f_q1", "Daily Chores", "Complete a daily Moo Quest.", 1, 5, "INV_Scroll_03" },
+  { "f_q10", "Reliable Farmhand", "Complete 10 daily Moo Quests.", 10, 10, "INV_Scroll_03" },
+  { "f_q50", "Employee of the Month", "Complete 50 daily Moo Quests.", 50, 20, "INV_Scroll_03" },
+  { "f_q100", "Lifetime Farmhand", "Complete 100 daily Moo Quests.", 100, 30, "INV_Scroll_03" },
 })
 Tiers("farm", Stat("questStreakBest"), {
   { "f_streak3", "Routine", "Finish all daily quests 3 days in a row.", 3, 10, "INV_Misc_PocketWatch_02" },

@@ -42,7 +42,7 @@ local function SendAddon(msg, channel, target)
 end
 
 local function Version()
-  return (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Moolitism-Helper", "Version")) or "3.7.0"
+  return (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Moolitism-Helper", "Version")) or "3.7.1"
 end
 
 local function CowFields()
@@ -102,6 +102,8 @@ function ns:LooksLikeAddonLine(text)
   for _, s in ipairs(ADDON_STARTS) do
     if text:sub(1, #s) == s then return true end
   end
+  -- Yo Moo-ma jokes start with a name, so look for the joke itself
+  if text:find(", yo moo-ma is so ", 1, true) then return true end
   return false
 end
 

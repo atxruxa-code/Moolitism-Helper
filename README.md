@@ -56,6 +56,24 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
+## What's new in 4.0: Moo UI
+
+A whole new interface, built in. Type **/mooui** to run the installer; nothing changes until you finish it, and **/mooui off** puts the game's own interface back.
+
+- **Unit frames:** flat, class-colored frames for you, your target, its target, your focus, your pet, your party and bosses. Cast bars with interrupt colors, your debuffs on the target, combo points, raid marks, leader and combat icons. Left-click targets, right-click opens the menu, and they work in combat.
+- **Nameplates:** slim class- and reaction-colored plates with cast bars, health percent, a target highlight, and tank threat colors.
+- **Action bars:** the game's own bars restyled: square icons, thin borders, short keybind labels, no end-cap art, and cooldown numbers on every cooldown. **/mooui kb** turns on quick keybinding: point at a button and press a key.
+- **Buffs:** square, bordered buff and debuff icons.
+- **One bag:** all your bags in one window with search, sort, item levels, quality borders and a junk button.
+- **Minimap:** square, mouse-wheel zoom, zone, clock and coordinates, and a drawer for addon buttons.
+- **Chat:** flat tabs and input box, clickable web links to copy, and a copy button on every chat window.
+- **Tooltips:** dark and class-colored, with the unit's target, guild rank, item and spell IDs, and a movable anchor.
+- **Info bar:** fps and latency, durability, bag space, gold, XP, friends, guild, your moos and the time.
+- **Raid tools:** **/mpull 10** and **/mbreak 5** timers shared with your group, **/mtimer** bars, a boss fight clock with kill times, and a marker bar.
+- **Quality of life:** auto repair (guild funds first), sell junk, fast loot, no error spam in combat, item levels on your character sheet, an Open all button for mail, an AFK screen, and optional quest auto-accept and turn-in.
+
+Every part can be switched off in **/mooui**. A part steps aside when a dedicated addon is doing the same job (Baganator, Plater, Bartender4, ElvUI and so on). **/mooui move** moves any frame (right-click a box to put it back). Built to respect combat lockdown and secret values; if anything misbehaves, `/moo errors` shows what happened and that part switches itself off.
+
 ## What's new in 3.7.1
 
 MooScape fixes from steckums' review (issue #18):

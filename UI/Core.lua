@@ -124,7 +124,8 @@ end
 
 -- one physical screen pixel in UIParent units
 function M:Pixel()
-  local _, h = GetPhysicalScreenSize and GetPhysicalScreenSize()
+  local h
+  if GetPhysicalScreenSize then h = select(2, GetPhysicalScreenSize()) end
   local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
   if type(h) ~= "number" or h <= 0 or type(scale) ~= "number" or scale <= 0 then return 1 end
   return 768 / h / scale
@@ -345,13 +346,118 @@ function M:Mover(frame, key, label, default)
   return entry
 end
 
-local function SavePosition(entry)
+local SNAP = 8
+local selected -- the box the arrow keys move
+local function SavePosition(entry, exact)
   local box = entry.box
   local scale = box:GetEffectiveScale() / UIParent:GetEffectiveScale()
   local left, bottom = box:GetLeft(), box:GetBottom()
   if type(left) ~= "number" or type(bottom) ~= "number" then return end
-  M.db.pos[entry.key] = { "BOTTOMLEFT", math.floor(left * scale + 0.5), math.floor(bottom * scale + 0.5) }
+  left, bottom = left * scale, bottom * scale
+  if M.db.snap ~= false and not exact then
+    left, bottom = math.floor(left / SNAP + 0.5) * SNAP, math.floor(bottom / SNAP + 0.5) * SNAP
+  end
+  M.db.pos[entry.key] = { "BOTTOMLEFT", math.floor(left + 0.5), math.floor(bottom + 0.5) }
   ApplyPosition(entry)
+  box:ClearAllPoints()
+  box:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", M.db.pos[entry.key][2] / scale, M.db.pos[entry.key][3] / scale)
+end
+M.SavePosition = SavePosition
+
+local function Select(entry)
+  if selected and selected.box then
+    local c = M:Colors().accent
+    M:SetBorderColor(selected.box, c[1], c[2], c[3], 1)
+  end
+  selected = entry
+  if entry and entry.box then M:SetBorderColor(entry.box, 1, 1, 1, 1) end
+end
+
+-- arrow keys move the selected frame a pixel (ten with Shift)
+function M:Nudge(dx, dy)
+  if not selected or InCombatLockdown() then return end
+  local pos = self.db.pos[selected.key]
+  if not pos then SavePosition(selected, true) pos = self.db.pos[selected.key] end
+  if not pos then return end
+  local step = IsShiftKeyDown and IsShiftKeyDown() and 10 or 1
+  pos[2], pos[3] = pos[2] + dx * step, pos[3] + dy * step
+  ApplyPosition(selected)
+  selected.box:ClearAllPoints()
+  selected.box:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", pos[2], pos[3])
+end
+
+-- the grid and toolbar shown while moving frames
+local grid, toolbar, keys
+local function Grid()
+  if grid then return grid end
+  grid = CreateFrame("Frame", "MooUIGrid", UIParent)
+  grid:SetAllPoints(UIParent)
+  grid:SetFrameStrata("BACKGROUND")
+  grid.lines = {}
+  local w, h = UIParent:GetWidth() or 1920, UIParent:GetHeight() or 1080
+  local c = M:Colors().accent
+  local function Line(vertical, offset, center)
+    local t = grid:CreateTexture(nil, "BACKGROUND")
+    t:SetTexture(M.WHITE)
+    if center then t:SetVertexColor(c[1], c[2], c[3], 0.6) else t:SetVertexColor(1, 1, 1, 0.08) end
+    if vertical then
+      t:SetSize(1, h)
+      t:SetPoint("TOP", grid, "TOP", offset, 0)
+    else
+      t:SetSize(w, 1)
+      t:SetPoint("LEFT", grid, "LEFT", 0, offset)
+    end
+    grid.lines[#grid.lines + 1] = t
+  end
+  for x = 0, w / 2, 32 do Line(true, x, x == 0) if x > 0 then Line(true, -x) end end
+  for y = 0, h / 2, 32 do Line(false, y, y == 0) if y > 0 then Line(false, -y) end end
+  grid:Hide()
+  return grid
+end
+
+local function Toolbar()
+  if toolbar then return toolbar end
+  toolbar = CreateFrame("Frame", "MooUIMoverBar", UIParent)
+  toolbar:SetSize(420, 30)
+  toolbar:SetPoint("TOP", UIParent, "TOP", 0, -60)
+  toolbar:SetFrameStrata("FULLSCREEN_DIALOG")
+  M:Backdrop(toolbar, 0.95)
+  local function Btn(i, label, fn)
+    local b = CreateFrame("Button", nil, toolbar)
+    b:SetSize(96, 22)
+    b:SetPoint("LEFT", 6 + (i - 1) * 102, 0)
+    M:Backdrop(b)
+    b.text = M:Text(b, 11, "CENTER", 0, 0)
+    b.text:SetText(label)
+    b:SetScript("OnClick", function(self) fn(self) end)
+    return b
+  end
+  toolbar.grid = Btn(1, "Grid: on", function(self)
+    local g = Grid()
+    g:SetShown(not g:IsShown())
+    self.text:SetText("Grid: " .. (g:IsShown() and "on" or "off"))
+  end)
+  toolbar.snap = Btn(2, "Snap: " .. (M.db.snap == false and "off" or "on"), function(self)
+    M.db.snap = M.db.snap == false
+    self.text:SetText("Snap: " .. (M.db.snap == false and "off" or "on"))
+  end)
+  Btn(3, "Reset all", function() M:ResetPositions() M:ToggleMovers(false) M:ToggleMovers(true) end)
+  Btn(4, "Done", function() M:ToggleMovers(false) end)
+  -- arrow keys nudge the selected frame; other keys pass through to the game
+  keys = CreateFrame("Frame", "MooUIMoverKeys", UIParent)
+  keys:EnableKeyboard(true)
+  keys:SetScript("OnKeyDown", function(self, key)
+    local d = ({ UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } })[key]
+    if d and selected then
+      if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
+      M:Nudge(d[1], d[2])
+    elseif self.SetPropagateKeyboardInput then
+      self:SetPropagateKeyboardInput(true)
+    end
+  end)
+  toolbar:Hide()
+  keys:Hide()
+  return toolbar
 end
 
 local function Box(entry)
@@ -368,7 +474,8 @@ local function Box(entry)
   box.mooBG.bg:SetVertexColor(c[1] * 0.4, c[2] * 0.4, c[3] * 0.4, 0.55)
   box.label = M:Text(box, 11, "CENTER", 0, 0)
   box.label:SetText(entry.label)
-  box:SetScript("OnDragStart", function(self) if not InCombatLockdown() then self:StartMoving() end end)
+  box:SetScript("OnDragStart", function(self) if not InCombatLockdown() then Select(entry) self:StartMoving() end end)
+  box:SetScript("OnMouseDown", function(_, button) if button == "LeftButton" then Select(entry) end end)
   box:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     if not InCombatLockdown() then SavePosition(entry) end
@@ -416,7 +523,13 @@ function M:ToggleMovers(on)
       entry.box:Hide()
     end
   end
-  if on then ns:Print("Moo UI: drag the boxes to move frames; right-click one to put it back. /mooui move again to lock.") end
+  Toolbar()
+  Grid():SetShown(on)
+  toolbar:SetShown(on)
+  keys:SetShown(on)
+  if toolbar.grid then toolbar.grid.text:SetText("Grid: " .. (on and "on" or "off")) end
+  if not on then Select(nil) end
+  if on then ns:Print("Moo UI: drag the boxes to move frames (they snap to the grid), click one and use the arrow keys to nudge it, right-click to put it back.") end
 end
 function M:IsMoving() return moving end
 
@@ -463,7 +576,8 @@ end)
 
 -- one pixel = one screen pixel (an account setting the player chose in the installer)
 function M:ApplyPixelScale()
-  local _, h = GetPhysicalScreenSize and GetPhysicalScreenSize()
+  local h
+  if GetPhysicalScreenSize then h = select(2, GetPhysicalScreenSize()) end
   if type(h) ~= "number" or h <= 0 then return end
   local scale = math.max(0.64, math.min(1.15, 768 / h))
   self:AfterCombat("ui scale", function()

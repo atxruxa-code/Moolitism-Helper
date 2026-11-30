@@ -106,7 +106,8 @@ local function MapCoords()
     local parts = {}
     local mapID = Plain(C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
     local pos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
-    local px, py = pos and pos.GetXY and pos:GetXY()
+    local px, py
+    if pos and pos.GetXY then px, py = pos:GetXY() end
     if Plain(px) and px > 0 then parts[#parts + 1] = ("You: %.1f, %.1f"):format(px * 100, py * 100) end
     local canvas = map.ScrollContainer
     if canvas and canvas.IsMouseOver and canvas:IsMouseOver() and canvas.GetNormalizedCursorPosition then

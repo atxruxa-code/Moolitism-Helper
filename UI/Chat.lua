@@ -9,7 +9,7 @@ local CH = M:NewModule("chat", {
   label = "Chat",
   desc = "Flat chat tabs and input box, clickable links to copy, and a copy button on every chat window.",
   conflicts = { "Prat-3.0", "Chatter", "ElvUI", "Glass" },
-  defaults = { urls = true, copy = true, editTop = false },
+  defaults = { urls = true, copy = true, editTop = false, history = true, emotes = true, whisperSound = true },
 })
 
 ---------------------------------------------------------------------------
@@ -100,12 +100,75 @@ local function Linkify(text)
 end
 CH.Linkify = Linkify
 
+-- :moo: and friends become little pictures
+local EMOTES = {
+  [":moo:"] = "Interface\\Icons\\Ability_Mount_Kodo_01", [":cow:"] = "Interface\\Icons\\Ability_Mount_Kodo_01",
+  [":milk:"] = "Interface\\Icons\\INV_Drink_15", [":hay:"] = "Interface\\Icons\\INV_Misc_Herb_15",
+  [":gg:"] = "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend", [":rip:"] = "Interface\\Icons\\Ability_Creature_Cursed_02",
+  [":gold:"] = "Interface\\MoneyFrame\\UI-GoldIcon", [":heart:"] = "Interface\\Icons\\INV_ValentinesCandy",
+  [":fire:"] = "Interface\\Icons\\Spell_Fire_Fire", [":skull:"] = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+  [":star:"] = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
+}
+CH.EMOTES = EMOTES
+function CH.Emotes(text)
+  if not text:find(":", 1, true) then return false, text end
+  local changed = false
+  text = text:gsub("(:%a+:)", function(code)
+    local tex = EMOTES[code:lower()]
+    if not tex then return code end
+    changed = true
+    return ("|T%s:16:16|t"):format(tex)
+  end)
+  return changed, text
+end
+
 local function UrlFilter(_, _, msg, ...)
-  if type(msg) ~= "string" or M.IsSecret(msg) or not M:Opt("chat").urls then return false end
-  if not (msg:find("http", 1, true) or msg:find("www.", 1, true)) then return false end
-  local changed, text = Linkify(msg)
+  if type(msg) ~= "string" or M.IsSecret(msg) then return false end
+  local opt = M:Opt("chat")
+  local changed, text = false, msg
+  if opt.urls and (msg:find("http", 1, true) or msg:find("www.", 1, true)) then
+    local c, t = Linkify(text)
+    changed, text = changed or c, t
+  end
+  if opt.emotes then
+    local c, t = CH.Emotes(text)
+    changed, text = changed or c, t
+  end
   if changed then return false, text, ... end
   return false
+end
+
+---------------------------------------------------------------------------
+-- History: the last lines of your main chat come back after a reload
+---------------------------------------------------------------------------
+
+local HISTORY_MAX = 60
+function CH:SaveHistory()
+  local chat = M.Child(_G, "ChatFrame1")
+  if not chat or not chat.GetNumMessages then return end
+  local lines = {}
+  local n = chat:GetNumMessages()
+  for i = math.max(1, n - HISTORY_MAX + 1), n do
+    local text, r, g, b = chat:GetMessageInfo(i)
+    if type(text) == "string" and not M.IsSecret(text) and not text:find("|Haddon:MooUI", 1, true) and not text:find("^|cff777777") then
+      lines[#lines + 1] = { text, r, g, b }
+    end
+  end
+  ns.char.chatHistory = lines
+end
+
+function CH:RestoreHistory()
+  local lines = ns.char and ns.char.chatHistory
+  local chat = M.Child(_G, "ChatFrame1")
+  if type(lines) ~= "table" or not chat or #lines == 0 then return end
+  for _, l in ipairs(lines) do
+    if type(l) == "table" and type(l[1]) == "string" then
+      -- greyed, and without links that could go stale
+      local text = l[1]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+      chat:AddMessage("|cff777777" .. text .. "|r")
+    end
+  end
+  chat:AddMessage("|cff777777-------- chat before your reload --------|r")
 end
 
 local lastOpen = 0
@@ -214,5 +277,20 @@ function CH:Enable()
   end
   if EventRegistry and EventRegistry.RegisterCallback then
     EventRegistry:RegisterCallback("SetItemRef", function(_, link) OpenLink(link) end, CH)
+  end
+  local opt = M:Opt("chat")
+  if opt.history then
+    ns:On("PLAYER_LOGOUT", function() CH:SaveHistory() end)
+    M:After(0.5, "chat history", function() CH:RestoreHistory() end)
+  end
+  if opt.whisperSound then
+    local last = 0
+    local function Ding()
+      if GetTime() - last < 3 then return end
+      last = GetTime()
+      if PlaySound and SOUNDKIT and SOUNDKIT.TELL_MESSAGE then pcall(PlaySound, SOUNDKIT.TELL_MESSAGE, "Master") end
+    end
+    ns:On("CHAT_MSG_WHISPER", Ding)
+    ns:On("CHAT_MSG_BN_WHISPER", Ding)
   end
 end

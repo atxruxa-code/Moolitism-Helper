@@ -56,6 +56,17 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
+## What's new in 5.0: Moo UI, the big one
+
+- **Moo HUD:** tall health and power bars either side of your character with your target above, there the moment a fight starts and gone when you're safe.
+- **Moo Gather:** remembers every herb, ore vein, fishing spot, chest and skinning you do, and pins them on your world map and minimap. `/mgather` shows how many it knows.
+- **Moo Loot:** a compact loot window at your cursor (shift-click to link) and Moo-styled Need / Greed / Pass roll frames with timers. (Rolls are left to NeedRoll if you use it.)
+- **Nameplates:** your debuffs with timers on enemy plates, plus ! for quest mobs, R for rares and + for elites.
+- **Chat:** your last 60 lines come back after a reload, `:moo:` `:milk:` `:hay:` `:gg:` `:rip:` `:fire:` `:heart:` `:gold:` `:skull:` `:star:` turn into pictures, and whispers make a sound.
+- **Edit mode:** a grid, snapping, a toolbar, and arrow keys to nudge the selected frame (Shift for 10).
+- **Profiles:** export your whole setup as text and import it on another character (`/mooui export`, `/mooui import`). Imports are read as plain values, never run.
+- Fixed: pixel sizes, world map coordinates and bag quality colors each lost half their values to a Lua quirk.
+
 ## What's new in 4.2
 
 - **Size controls in /mooui:** a Moo UI size slider that resizes every Moo UI frame live, plus text size and action button size.

@@ -24,6 +24,9 @@ local LABELS = {
   rares = "Rare and treasure alerts", combat = "Combat enter/leave flash", durability = "Low durability warning",
   mapCoords = "World map coordinates", shotLevel = "Screenshot on level up", shotAchievement = "Screenshot on achievements",
   hideTalkingHead = "Hide talking heads",
+  text = "Numbers on the bars", worldMap = "Pins on the world map", minimap = "Pins on the minimap", rolls = "Moo loot roll frames",
+  atCursor = "Loot window at the cursor", debuffs = "Your debuffs on enemy plates", markers = "Quest, rare and elite marks",
+  history = "Keep chat across reloads", emotes = ":moo: emotes in chat", whisperSound = "Sound on whispers",
 }
 
 ---------------------------------------------------------------------------
@@ -297,12 +300,14 @@ local function BuildConfig()
     { "Keybind mode", function() config:Hide() if M.modules.actionbars.ToggleBinding then M.modules.actionbars:ToggleBinding(true) end end },
     { "Reset positions", function() M:ResetPositions() ns:Print("Moo UI: every frame is back in its place.") end },
     { "Installer", function() config:Hide() M:ShowInstaller() end },
+    { "Export profile", function() M:ShowExport() end },
+    { "Import profile", function() config:Hide() M:ShowImport() end },
   }
   for i, t in ipairs(tools) do
     local b = Button(content, t[1], 140, 22, t[2])
-    b:SetPoint("TOPLEFT", (i - 1) * 148, y)
+    b:SetPoint("TOPLEFT", ((i - 1) % 4) * 148, y - math.floor((i - 1) / 4) * 28)
   end
-  y = y - 36
+  y = y - 36 - math.floor((#tools - 1) / 4) * 28
   -- look
   y = Section(content, y, "Look")
   local themeChecks = {}
@@ -389,6 +394,10 @@ function M:Slash(msg)
   elseif msg == "reset" then
     self:ResetPositions()
     ns:Print("Moo UI: every frame is back in its place.")
+  elseif msg == "export" then
+    self:ShowExport()
+  elseif msg == "import" then
+    self:ShowImport()
   elseif msg == "install" then
     self:ShowInstaller()
   elseif msg == "off" then

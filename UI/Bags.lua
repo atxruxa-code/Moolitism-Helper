@@ -60,8 +60,7 @@ local function QualityColor(q)
   if not q or q < 1 then return nil end
   local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
   if c then return c.r, c.g, c.b end
-  local r, g, b = C_Item and C_Item.GetItemQualityColor and C_Item.GetItemQualityColor(q)
-  return r, g, b
+  if C_Item and C_Item.GetItemQualityColor then return C_Item.GetItemQualityColor(q) end
 end
 
 local function UpdateButton(b)

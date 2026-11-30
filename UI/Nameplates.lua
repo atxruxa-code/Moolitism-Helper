@@ -12,7 +12,7 @@ local NP = M:NewModule("nameplates", {
   label = "Nameplates",
   desc = "Flat class-colored plates with cast bars, target highlight and tank threat colors.",
   conflicts = { "Plater", "KuiNameplates", "TidyPlates_ThreatPlates", "ElvUI", "Platynator" },
-  defaults = { width = 130, height = 11, threat = true, percent = true },
+  defaults = { width = 130, height = 11, threat = true, percent = true, debuffs = true, markers = true },
 })
 
 local plates = {} -- unit -> our overlay
@@ -54,8 +54,65 @@ local function Overlay(plate)
   M:Font(cb.time, 9)
   cb:SetScript("OnUpdate", M:Safe("nameplate cast", UF.Cast.Update))
   o.castbar = cb
+  -- your debuffs on it, above the name
+  o.debuffs = {}
+  for i = 1, 5 do
+    local d = CreateFrame("Frame", nil, o)
+    d:SetSize(20, 16)
+    d:SetPoint("BOTTOMLEFT", o, "TOPLEFT", (i - 1) * 22, 18)
+    M:Backdrop(d)
+    d.icon = d:CreateTexture(nil, "ARTWORK")
+    d.icon:SetAllPoints()
+    d.icon:SetTexCoord(0.08, 0.92, 0.2, 0.8)
+    d.cd = CreateFrame("Cooldown", nil, d, "CooldownFrameTemplate")
+    d.cd:SetAllPoints()
+    d.cd:SetReverse(true)
+    if d.cd.SetHideCountdownNumbers then d.cd:SetHideCountdownNumbers(false) end
+    d.count = M:Text(d, 8, "BOTTOMRIGHT", 1, 0)
+    d:Hide()
+    o.debuffs[i] = d
+  end
+  -- quest mob and rare/elite marks beside the bar
+  o.mark = M:Text(o, 14, "LEFT", 0, 0, "THICKOUTLINE")
+  o.mark:ClearAllPoints()
+  o.mark:SetPoint("LEFT", o, "RIGHT", 4, 0)
   plate.moo = o
   return o
+end
+
+local function UpdateDebuffs(o)
+  local shown = 0
+  local GetAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  if GetAura and M:Opt("nameplates").debuffs and Plain(Call(UnitCanAttack, "player", o.unit)) then
+    for i = 1, 20 do
+      local aura = Call(GetAura, o.unit, i, "HARMFUL|PLAYER")
+      if not aura then break end
+      shown = shown + 1
+      if shown > #o.debuffs then shown = #o.debuffs break end
+      local d = o.debuffs[shown]
+      pcall(d.icon.SetTexture, d.icon, aura.icon)
+      local dur, exp = Plain(aura.duration), Plain(aura.expirationTime)
+      if dur and exp and dur > 0 then d.cd:SetCooldown(exp - dur, dur) d.cd:Show()
+      elseif not (C_UnitAuras.GetAuraDuration and d.cd.SetCooldownFromDurationObject and pcall(function()
+        d.cd:SetCooldownFromDurationObject(C_UnitAuras.GetAuraDuration(o.unit, aura.auraInstanceID))
+      end)) then d.cd:Hide() end
+      local n = Plain(aura.applications)
+      d.count:SetText(n and n > 1 and n or "")
+      d:Show()
+    end
+  end
+  for i = shown + 1, #o.debuffs do o.debuffs[i]:Hide() end
+end
+
+local function UpdateMark(o)
+  if not M:Opt("nameplates").markers then o.mark:SetText("") return end
+  local u = o.unit
+  local quest = C_QuestLog and C_QuestLog.UnitIsRelatedToActiveQuest and Plain(Call(C_QuestLog.UnitIsRelatedToActiveQuest, u))
+  local class = Plain(Call(UnitClassification, u))
+  if quest then o.mark:SetText("!") o.mark:SetTextColor(1, 0.85, 0.1)
+  elseif class == "rare" or class == "rareelite" then o.mark:SetText("R") o.mark:SetTextColor(0.75, 0.85, 1)
+  elseif class == "elite" or class == "worldboss" then o.mark:SetText("+") o.mark:SetTextColor(1, 0.75, 0.2)
+  else o.mark:SetText("") end
 end
 
 local function HideBlizzard(plate)
@@ -156,6 +213,8 @@ local function Added(unit)
   UpdateHealth(o)
   UpdateName(o)
   UpdateTarget(o)
+  UpdateDebuffs(o)
+  UpdateMark(o)
   UF.Cast.Refresh(o.castbar)
 end
 
@@ -176,7 +235,7 @@ local NAME = { UNIT_NAME_UPDATE = true, UNIT_LEVEL = true }
 
 function NP:Enable()
   local ev = CreateFrame("Frame")
-  local events = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE" }
+  local events = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "UNIT_AURA", "QUEST_LOG_UPDATE" }
   for e in pairs(HEALTH) do events[#events + 1] = e end
   for e in pairs(NAME) do events[#events + 1] = e end
   for e in pairs(UF.Cast.EVENTS) do events[#events + 1] = e end
@@ -186,6 +245,8 @@ function NP:Enable()
     elseif event == "NAME_PLATE_UNIT_REMOVED" then Removed(unit)
     elseif event == "PLAYER_TARGET_CHANGED" then for _, o in pairs(plates) do UpdateTarget(o) end
     elseif event == "RAID_TARGET_UPDATE" then for _, o in pairs(plates) do UpdateName(o) end
+    elseif event == "QUEST_LOG_UPDATE" then for _, o in pairs(plates) do UpdateMark(o) end
+    elseif event == "UNIT_AURA" then local o = plates[unit] if o then UpdateDebuffs(o) end
     else
       local o = plates[unit]
       if not o then return end

@@ -29,7 +29,9 @@ M.IsSecret = IsSecret
 M.DEFAULTS = {
   installed = false,   -- the installer finished (Moo UI is on)
   declined = false,    -- "not now" on the welcome screen
-  theme = "moo",       -- moo (cream and gold), class (your class color), dark (plain grey)
+  theme = "moo",       -- see M.THEME_ORDER
+  scale = 1,           -- every Moo UI frame is drawn at this size (the /mooui slider)
+  textBoost = 2,       -- Moo UI's own text, this many points larger than its base sizes
   pixelScale = false,  -- set the UI scale so one pixel is one screen pixel
   modules = {},        -- key -> true/false (missing = the module's default)
   pos = {},            -- mover key -> { point, x, y } relative to UIParent
@@ -50,7 +52,10 @@ function M:InitDB()
   ns.db.ui = type(ns.db.ui) == "table" and ns.db.ui or {}
   self.db = ns.db.ui
   Merge(self.db, self.DEFAULTS)
-  if not ({ moo = 1, class = 1, dark = 1 })[self.db.theme] then self.db.theme = "moo" end
+  if not (self.THEME_NAMES[self.db.theme]) then self.db.theme = "moo" end
+  self.db.scale = math.max(0.5, math.min(2, tonumber(self.db.scale) or 1))
+  self.db.textBoost = math.max(0, math.min(8, math.floor(tonumber(self.db.textBoost) or 2)))
+  self.TEXT_BOOST = self.db.textBoost
   -- 4.1.1: the first layout hid the bag bar and micro menu, emptied the pet bar, used small buttons
   -- and text, and docked the meter over the quest tracker. Those options go back to the new defaults.
   if (tonumber(self.db.rev) or 0) < 2 then
@@ -90,7 +95,15 @@ M.NUMBER_FONT = NumberFontNormal and NumberFontNormal.GetFont and select(1, Numb
 local THEMES = {
   moo = { bg = { 0.07, 0.06, 0.05, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.85, 0.70, 0.44 }, panel = { 0.12, 0.10, 0.08, 0.95 } },
   dark = { bg = { 0.06, 0.06, 0.07, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.60, 0.60, 0.65 }, panel = { 0.10, 0.10, 0.11, 0.95 } },
+  ocean = { bg = { 0.04, 0.07, 0.10, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.25, 0.70, 0.95 }, panel = { 0.06, 0.10, 0.14, 0.95 } },
+  fel = { bg = { 0.04, 0.08, 0.04, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.45, 0.95, 0.20 }, panel = { 0.06, 0.11, 0.06, 0.95 } },
+  blood = { bg = { 0.09, 0.04, 0.04, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.90, 0.20, 0.20 }, panel = { 0.13, 0.06, 0.06, 0.95 } },
+  frost = { bg = { 0.07, 0.08, 0.10, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.70, 0.88, 1.00 }, panel = { 0.10, 0.12, 0.15, 0.95 } },
+  royal = { bg = { 0.07, 0.04, 0.10, 0.92 }, border = { 0, 0, 0, 1 }, accent = { 0.70, 0.45, 1.00 }, panel = { 0.10, 0.06, 0.14, 0.95 } },
 }
+M.THEME_ORDER = { "moo", "class", "dark", "ocean", "fel", "blood", "frost", "royal" }
+M.THEME_NAMES = { moo = "Moo (cream and gold)", class = "Class color", dark = "Dark grey", ocean = "Ocean", fel = "Fel green",
+  blood = "Blood red", frost = "Frost", royal = "Royal purple" }
 
 function M:ClassColor(class)
   local c = class and (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS or {})[class]
@@ -152,7 +165,7 @@ function M:SetBorderColor(f, r, g, b, a)
   for _, t in ipairs(f.mooBG.textures) do t:SetVertexColor(r, g, b, a or 1) end
 end
 
-M.TEXT_BOOST = 2 -- Moo UI's own text is drawn this many points larger than its base sizes
+M.TEXT_BOOST = 2 -- Moo UI's own text is drawn this many points larger than its base sizes (db.textBoost)
 function M:Font(fs, size, flags)
   if fs and fs.SetFont then fs:SetFont(self.FONT, (size or 12) + self.TEXT_BOOST, flags or "OUTLINE") end
   return fs
@@ -310,9 +323,12 @@ local moving = false
 local function ApplyPosition(entry)
   local f = entry.frame
   local pos = M.db.pos[entry.key]
+  local scale = M.db.scale or 1
+  if f.SetScale and not entry.noScale then f:SetScale(scale) else scale = 1 end
   f:ClearAllPoints()
   if pos then
-    f:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3])
+    -- saved in screen (UIParent) units; a scaled frame's offsets are in its own units
+    f:SetPoint(pos[1], UIParent, pos[1], pos[2] / scale, pos[3] / scale)
   else
     local d = entry.default
     f:SetPoint(d[1], d[2] or UIParent, d[3] or d[1], d[4] or 0, d[5] or 0)
@@ -322,6 +338,8 @@ end
 -- default = { point, relativeTo, relativePoint, x, y }
 function M:Mover(frame, key, label, default)
   local entry = { frame = frame, key = key, label = label, default = default }
+  -- a Blizzard frame we only place (totems, the minimap's insides) keeps the game's own size
+  if frame.GetName and frame:GetName() and not frame:GetName():find("^MooUI") then entry.noScale = true end
   self.movers[key] = entry
   self:AfterCombat("place " .. key, function() ApplyPosition(entry) end)
   return entry
@@ -401,6 +419,14 @@ function M:ToggleMovers(on)
   if on then ns:Print("Moo UI: drag the boxes to move frames; right-click one to put it back. /mooui move again to lock.") end
 end
 function M:IsMoving() return moving end
+
+-- the size slider: every Moo UI frame at once
+function M:ApplyScale(v)
+  self.db.scale = math.max(0.5, math.min(2, tonumber(v) or 1))
+  self:AfterCombat("ui scale apply", function()
+    for _, entry in pairs(self.movers) do ApplyPosition(entry) end
+  end)
+end
 
 function M:ResetPositions()
   if InCombatLockdown() then return end

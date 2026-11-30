@@ -56,6 +56,14 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
+## What's new in 4.2
+
+- **Size controls in /mooui:** a Moo UI size slider that resizes every Moo UI frame live, plus text size and action button size.
+- **Eight themes:** Moo, class color, dark, ocean, fel green, blood red, frost and royal purple.
+- **Alerts:** a big banner when a rare or treasure shows up on your minimap, combat enter and leave flashes, and a warning when your gear drops below 20%.
+- **World map coordinates** for you and your cursor.
+- Optional: screenshots on level-ups and achievements, and hiding talking heads.
+
 ## What's new in 4.1.1
 
 Fixes from the first in-game look at 4.1:

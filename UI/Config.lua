@@ -21,6 +21,9 @@ local LABELS = {
   portraits = "3D portraits", sideBars = "Side action bars", xp = "Experience and reputation bars", micro = "Slim micro menu",
   hideBags = "Hide the bag bar", right = "Right panel", top = "Top bar", splash = "Login splash", dockMeter = "Moo Meter in the right panel",
   fonts = "Cleaner fonts everywhere", windows = "Skin every game window", tracker = "Quest tracker style", hideBlizzard = "Hide Blizzard raid frames",
+  rares = "Rare and treasure alerts", combat = "Combat enter/leave flash", durability = "Low durability warning",
+  mapCoords = "World map coordinates", shotLevel = "Screenshot on level up", shotAchievement = "Screenshot on achievements",
+  hideTalkingHead = "Hide talking heads",
 }
 
 ---------------------------------------------------------------------------
@@ -123,7 +126,39 @@ end
 ---------------------------------------------------------------------------
 
 local installer
-local THEME_NAMES = { moo = "Moo (cream and gold)", class = "Class color", dark = "Dark grey" }
+local THEME_NAMES = M.THEME_NAMES
+
+-- a slider: label, min, max, step, get, set (set runs as you drag)
+local function Slider(parent, label, lo, hi, step, get, set, fmt)
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetSize(280, 36)
+  holder.text = M:Text(holder, 11, "TOPLEFT", 0, 0, "")
+  local s = CreateFrame("Slider", nil, holder)
+  s:SetOrientation("HORIZONTAL")
+  s:SetSize(220, 12)
+  s:SetPoint("TOPLEFT", 0, -18)
+  M:Backdrop(s)
+  local thumb = s:CreateTexture(nil, "OVERLAY")
+  thumb:SetTexture(M.WHITE)
+  thumb:SetSize(10, 14)
+  local c = M:Colors().accent
+  thumb:SetVertexColor(c[1], c[2], c[3], 1)
+  s:SetThumbTexture(thumb)
+  s:SetMinMaxValues(lo, hi)
+  s:SetValueStep(step)
+  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+  local function Label(v) holder.text:SetText(("%s: %s"):format(label, (fmt or "%s"):format(v))) end
+  s:SetValue(get())
+  Label(get())
+  s:SetScript("OnValueChanged", function(_, v)
+    v = math.floor(v / step + 0.5) * step
+    Label(v)
+    set(v)
+  end)
+  holder.slider = s
+  return holder
+end
+M.ConfigSlider = Slider
 
 local function InstallerPages(f)
   local pages = {}
@@ -150,14 +185,14 @@ local function InstallerPages(f)
   head:SetText("Pick a look")
   local y = -76
   local themeChecks = {}
-  for _, key in ipairs({ "moo", "class", "dark" }) do
+  for _, key in ipairs(M.THEME_ORDER) do
     local c = Check(p, THEME_NAMES[key], function() return M.db.theme == key end, function()
       M.db.theme = key
       for _, other in ipairs(themeChecks) do other:Refresh() end
     end)
-    c:SetPoint("TOPLEFT", 24, y)
+    c:SetPoint("TOPLEFT", 24 + ((#themeChecks) % 2) * 280, y)
     themeChecks[#themeChecks + 1] = c
-    y = y - 24
+    if #themeChecks % 2 == 0 then y = y - 24 end
   end
   y = y - 16
   local px = Check(p, "Pixel-perfect scale (sets the game's UI scale so borders are exactly one pixel)",
@@ -271,16 +306,30 @@ local function BuildConfig()
   -- look
   y = Section(content, y, "Look")
   local themeChecks = {}
-  for i, key in ipairs({ "moo", "class", "dark" }) do
+  for i, key in ipairs(M.THEME_ORDER) do
     local c = Check(content, THEME_NAMES[key], function() return M.db.theme == key end, function()
       M.db.theme = key
       for _, other in ipairs(themeChecks) do other:Refresh() end
+      M:MarkDirty()
     end)
     c:SetWidth(190)
-    c:SetPoint("TOPLEFT", (i - 1) * 200, y)
+    c:SetPoint("TOPLEFT", ((i - 1) % 3) * 200, y)
     themeChecks[#themeChecks + 1] = c
+    if i % 3 == 0 then y = y - 22 end
   end
-  y = y - 24
+  y = y - 30
+  -- sizes
+  local scale = Slider(content, "Moo UI size", 0.6, 1.6, 0.05, function() return M.db.scale end,
+    function(v) M:ApplyScale(v) end, "%.2f")
+  scale:SetPoint("TOPLEFT", 0, y)
+  local text = Slider(content, "Text size (+points, after reload)", 0, 6, 1, function() return M.db.textBoost end,
+    function(v) M.db.textBoost = v M:MarkDirty() end)
+  text:SetPoint("TOPLEFT", 300, y)
+  y = y - 44
+  local buttons = Slider(content, "Action button size (after reload)", 30, 60, 2, function() return M:Opt("layout").size end,
+    function(v) M:Opt("layout").size = v M:MarkDirty() end)
+  buttons:SetPoint("TOPLEFT", 0, y)
+  y = y - 44
   local px = Check(content, "Pixel-perfect scale", function() return M.db.pixelScale end, function(v) M.db.pixelScale = v end)
   px:SetPoint("TOPLEFT", 0, y)
   y = y - 34

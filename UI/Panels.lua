@@ -10,7 +10,7 @@ local P = M:NewModule("panels", {
   label = "Panels",
   desc = "Dark chat and meter panels in the bottom corners, a top bar with the zone, accent lines, and a login splash.",
   conflicts = { "ElvUI" },
-  defaults = { width = 440, height = 190, right = true, top = true, splash = true, dockMeter = true },
+  defaults = { width = 520, height = 220, right = false, top = true, splash = true, dockMeter = false },
 })
 
 local function Accent(parent, point, rel, relPoint, w)

@@ -14,7 +14,7 @@ local L = M:NewModule("layout", {
   label = "Action bar layout",
   desc = "Moo UI's own bar layout: three centered rows, two side bars, pet and stance bars, XP and reputation bars, and a slim micro menu. Blizzard's bar art, bag bar and XP bar are removed.",
   conflicts = { "Bartender4", "Dominos", "ElvUI", "NeuronActionBars" },
-  defaults = { size = 34, gap = 3, sideBars = true, xp = true, micro = true, hideBags = true },
+  defaults = { size = 44, gap = 4, sideBars = false, xp = true, micro = false, hideBags = false },
 })
 
 -- bar key, button prefix, count, layout
@@ -24,13 +24,11 @@ local BARS = {
   { key = "bar3", prefix = "MultiBarBottomRightButton", n = 12, label = "Action bar 3" },
   { key = "bar4", prefix = "MultiBarRightButton", n = 12, label = "Action bar 4 (side)", vertical = true, side = true },
   { key = "bar5", prefix = "MultiBarLeftButton", n = 12, label = "Action bar 5 (side)", vertical = true, side = true },
-  { key = "pet", prefix = "PetActionButton", n = 10, label = "Pet bar", small = true },
-  { key = "stance", prefix = "StanceButton", n = 10, label = "Stance bar", small = true },
 }
 L.BARS = BARS
 
 local BLIZZARD_BARS = { "MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
-  "MultiBarLeft", "PetActionBar", "StanceBar", "StatusTrackingBarManager", "MainStatusTrackingBarContainer",
+  "MultiBarLeft", "StatusTrackingBarManager", "MainStatusTrackingBarContainer",
   "SecondaryStatusTrackingBarContainer", "MainMenuBarArtFrame", "MainMenuExpBar", "ReputationWatchBar" }
 
 -- overlays that should cover the whole (resized) button
@@ -47,8 +45,7 @@ end
 
 local function Holder(def)
   if holders[def.key] then return holders[def.key] end
-  local template = def.key == "pet" and "SecureHandlerStateTemplate" or nil
-  local h = CreateFrame("Frame", "MooUIBar_" .. def.key, UIParent, template)
+  local h = CreateFrame("Frame", "MooUIBar_" .. def.key, UIParent)
   local size, gap = Size(def)
   local long = def.n * size + (def.n - 1) * gap
   if def.vertical then h:SetSize(size, long) else h:SetSize(long, size) end
@@ -67,10 +64,11 @@ end
 function L:Place()
   if InCombatLockdown() then M:AfterCombat("place bars", function() L:Place() end) return end
   placing = true
+  local opt = M:Opt("layout")
   for _, def in ipairs(BARS) do
     local h = Holder(def)
     local size, gap = Size(def)
-    for i = 1, def.n do
+    for i = 1, (def.side and not opt.sideBars) and 0 or def.n do
       local b = M.Child(_G, def.prefix .. i)
       if b then
         if b:GetParent() ~= h then b:SetParent(h) end
@@ -102,21 +100,21 @@ local function XPBars(anchor)
   local opt = M:Opt("layout")
   local width = anchor:GetWidth()
   local xp = M:StatusBar(UIParent, 0.58, 0.3, 0.85)
-  xp:SetSize(width, 8)
+  xp:SetSize(width, 12)
   M:Backdrop(xp)
   xp.rested = M:StatusBar(xp, 0.25, 0.45, 0.9)
   xp.rested:SetAllPoints()
   xp.rested:SetFrameLevel(xp:GetFrameLevel())
   xp.rested.bg:Hide()
   xp.rested:SetAlpha(0.5)
-  xp.text = M:Text(xp, 10, "CENTER", 0, 0)
+  xp.text = M:Text(xp, 12, "CENTER", 0, 0)
   xp.text:SetAlpha(0)
   xp:EnableMouse(true)
   xp:SetScript("OnEnter", function(self) self.text:SetAlpha(1) end)
   xp:SetScript("OnLeave", function(self) self.text:SetAlpha(0) end)
   M:Mover(xp, "xpbar", "Experience bar", { "BOTTOM", anchor, "TOP", 0, 5 })
   local rep = M:StatusBar(UIParent, 0.2, 0.7, 0.3)
-  rep:SetSize(width, 6)
+  rep:SetSize(width, 8)
   M:Backdrop(rep)
   rep.text = M:Text(rep, 10, "CENTER", 0, 0)
   rep.text:SetAlpha(0)
@@ -213,14 +211,12 @@ function L:Enable()
   M:Mover(holders.bar4, "bar4", "Action bar 4", { "RIGHT", UIParent, "RIGHT", -4, 0 })
   M:Mover(holders.bar5, "bar5", "Action bar 5", { "RIGHT", holders.bar4, "LEFT", -gap, 0 })
   if opt.xp then XPBars(holders.bar3) end
-  M:Mover(holders.pet, "petbar", "Pet bar", { "BOTTOMRIGHT", holders.bar3, "TOPRIGHT", 0, opt.xp and 24 or gap })
-  M:Mover(holders.stance, "stancebar", "Stance bar", { "BOTTOMLEFT", holders.bar3, "TOPLEFT", 0, opt.xp and 24 or gap })
-  RegisterStateDriver(holders.pet, "visibility", "[@pet,exists,nopossessbar] show; hide")
   -- Blizzard's bar frames go; their buttons are ours now
   self:Place()
   for _, name in ipairs(BLIZZARD_BARS) do
     local f = M.Child(_G, name)
-    if f then M:Kill(f, true) end
+    local side = name == "MultiBarRight" or name == "MultiBarLeft"
+    if f and (opt.sideBars or not side) then M:Kill(f, true) end
   end
   if opt.hideBags then
     local bags = M.Child(_G, "BagsBar")
@@ -228,7 +224,7 @@ function L:Enable()
   end
   if opt.micro then Micro() end
   -- after Edit Mode applies its layout, and when the pet bar or stances change
-  for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "UPDATE_SHAPESHIFT_FORMS", "PET_BAR_UPDATE", "UNIT_PET" }) do
+  for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED" }) do
     ns:On(e, function() M:After(0.1, "bar layout", function() L:Place() end) end)
   end
 end

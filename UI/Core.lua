@@ -51,6 +51,18 @@ function M:InitDB()
   self.db = ns.db.ui
   Merge(self.db, self.DEFAULTS)
   if not ({ moo = 1, class = 1, dark = 1 })[self.db.theme] then self.db.theme = "moo" end
+  -- 4.1.1: the first layout hid the bag bar and micro menu, emptied the pet bar, used small buttons
+  -- and text, and docked the meter over the quest tracker. Those options go back to the new defaults.
+  if (tonumber(self.db.rev) or 0) < 2 then
+    local reset = { layout = { "size", "gap", "sideBars", "micro", "hideBags" }, panels = { "width", "height", "right", "dockMeter" },
+      skins = { "fonts" }, databar = { "height" } }
+    for mod, keys in pairs(reset) do
+      local o = type(self.db.opt[mod]) == "table" and self.db.opt[mod]
+      if o then for _, k in ipairs(keys) do o[k] = nil end end
+    end
+    for _, key in ipairs({ "petbar", "stancebar", "micro", "bar4", "bar5", "MooUIRightPanel" }) do self.db.pos[key] = nil end
+    self.db.rev = 2
+  end
   for key, pos in pairs(self.db.pos) do
     if type(pos) ~= "table" or type(pos[1]) ~= "string" or type(pos[2]) ~= "number" or type(pos[3]) ~= "number" then
       self.db.pos[key] = nil
@@ -140,8 +152,9 @@ function M:SetBorderColor(f, r, g, b, a)
   for _, t in ipairs(f.mooBG.textures) do t:SetVertexColor(r, g, b, a or 1) end
 end
 
+M.TEXT_BOOST = 2 -- Moo UI's own text is drawn this many points larger than its base sizes
 function M:Font(fs, size, flags)
-  if fs and fs.SetFont then fs:SetFont(self.FONT, size or 12, flags or "OUTLINE") end
+  if fs and fs.SetFont then fs:SetFont(self.FONT, (size or 12) + self.TEXT_BOOST, flags or "OUTLINE") end
   return fs
 end
 

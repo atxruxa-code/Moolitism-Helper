@@ -12,7 +12,7 @@ local S = M:NewModule("skins", {
   label = "Window skins and fonts",
   desc = "Flat dark skins for every game window (character, spellbook, quests, map, merchants, mail, auction house...), plus cleaner fonts across the whole game.",
   conflicts = { "ElvUI", "AddOnSkins", "Aurora" },
-  defaults = { fonts = true, windows = true, tracker = true },
+  defaults = { fonts = false, windows = true, tracker = true },
 })
 
 M.NARROW = "Fonts\\ARIALN.TTF"

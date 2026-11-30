@@ -56,6 +56,15 @@ Channels: say, yell, e, party, raid, instance, guild, officer, trade, general, o
 The rest of a barrage follows one a second. Say, Yell and public channels take up to 3 per key press
 (WoW only lets addons post there when you press something). Or use the launch pad in Moo HQ.
 
+## What's new in 4.1.1
+
+Fixes from the first in-game look at 4.1:
+- The bag bar, micro menu, and pet and stance bars stay where the game puts them (the pet bar was coming up empty).
+- Bigger buttons (44) and bigger Moo UI text, sized for large screens.
+- The game keeps its own fonts unless you turn on "Cleaner fonts everywhere" in /mooui.
+- The right panel (and the Moo Meter docked in it) is opt-in: it sat on top of the quest tracker.
+- The side action bars stay in their usual place unless you turn on "Side action bars".
+
 ## What's new in 4.1: Moo UI goes all the way
 
 The first Moo UI mostly restyled the game's own interface. 4.1 replaces it:

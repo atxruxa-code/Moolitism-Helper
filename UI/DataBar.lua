@@ -10,7 +10,7 @@ local DB = M:NewModule("databar", {
   label = "Info bar",
   desc = "A bottom bar with fps and latency, gold, durability, bag space, friends, guild, XP, the time and your moos.",
   conflicts = { "Titan", "ChocolateBar", "Broker2FuBar" },
-  defaults = { height = 20, left = { "system", "durability", "bags", "gold" }, right = { "xp", "friends", "guild", "moos", "time" } },
+  defaults = { height = 24, left = { "system", "durability", "bags", "gold" }, right = { "xp", "friends", "guild", "moos", "time" } },
 })
 
 local function Tip(owner, title, lines)
